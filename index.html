@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Highway Driver</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      overflow: hidden;
+      height: 100%;
+    }
+    
+    * {
+      box-sizing: border-box;
+    }
+
+    .game-wrapper {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .road {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .lane-marker {
+      position: absolute;
+      width: 4px;
+      height: 40px;
+      border-radius: 2px;
+      left: 33.33%;
+    }
+
+    .lane-marker.right {
+      left: 66.66%;
+    }
+
+    .car {
+      position: absolute;
+      width: 50px;
+      height: 90px;
+      transition: left 0.15s ease;
+    }
+
+    .player-car {
+      bottom: 80px;
+      z-index: 100;
+    }
+
+    .traffic-car {
+      z-index: 50;
+    }
+
+    .score-display {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 32px;
+      font-weight: bold;
+      z-index: 200;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .speed-display {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      font-size: 24px;
+      font-weight: bold;
+      z-index: 200;
+      padding: 10px 20px;
+      border-radius: 20px;
+    }
+
+    .menu-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+      padding: 20px;
+    }
+
+    .game-title {
+      font-size: 48px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+    }
+
+    .instructions {
+      font-size: 18px;
+      margin-bottom: 30px;
+      text-align: center;
+      max-width: 400px;
+    }
+
+    .start-button {
+      padding: 15px 40px;
+      font-size: 24px;
+      font-weight: bold;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: transform 0.2s;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .start-button:hover {
+      transform: scale(1.05);
+    }
+
+    .start-button:active {
+      transform: scale(0.95);
+    }
+
+    .game-over-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+      padding: 20px;
+    }
+
+    .game-over-title {
+      font-size: 56px;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .final-score {
+      font-size: 32px;
+      margin-bottom: 30px;
+    }
+
+    .control-buttons {
+      position: absolute;
+      bottom: 30px;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      z-index: 150;
+    }
+
+    .control-btn {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: none;
+      font-size: 40px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(145deg, #fbbf24, #f59e0b);
+      color: white;
+    }
+
+    .control-btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 8px 25px rgba(251, 191, 36, 0.5);
+    }
+
+    .control-btn:active {
+      transform: scale(0.95);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div class="game-wrapper" id="gameWrapper">
+   <div class="game-container" id="gameContainer">
+    <div class="road" id="road"></div>
+    <div class="score-display" id="scoreDisplay">
+     0
+    </div>
+    <div class="speed-display" id="speedDisplay">
+     0 km/h
+    </div>
+    <svg class="car player-car" id="playerCar" viewBox="0 0 50 90"><rect x="10" y="20" width="30" height="60" rx="8" fill="#2563eb" /> <rect x="12" y="25" width="26" height="20" rx="4" fill="#60a5fa" /> <rect x="5" y="35" width="5" height="20" rx="2" fill="#1e40af" /> <rect x="40" y="35" width="5" height="20" rx="2" fill="#1e40af" /> <circle cx="15" cy="15" r="8" fill="#1f2937" /> <circle cx="35" cy="15" r="8" fill="#1f2937" /> <circle cx="15" cy="75" r="8" fill="#1f2937" /> <circle cx="35" cy="75" r="8" fill="#1f2937" />
+    </svg>
+    <div class="control-buttons"><button class="control-btn" id="leftBtn">←</button> <button class="control-btn" id="rightBtn">→</button>
+    </div>
+    <div class="menu-screen" id="menuScreen" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+     <div class="game-title" id="gameTitle" style="color: #ffffff;">
+      Highway Driver
+     </div>
+     <div class="instructions" id="instructions" style="color: #f3f4f6;">
+      Tap left/right to change lanes. Avoid traffic and drive as far as you can!
+     </div><button class="start-button" id="startButton" style="background: #10b981; color: white;">Start Driving</button>
+    </div>
+    <div class="game-over-screen" id="gameOverScreen" style="background: rgba(0,0,0,0.85);">
+     <div class="game-over-title" style="color: #ef4444;">
+      Game Over!
+     </div>
+     <div class="final-score" id="finalScore" style="color: #ffffff;">
+      Score: 0
+     </div><button class="start-button" id="restartButton" style="background: #10b981; color: white;">Play Again</button>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      background_color: "#1f2937",
+      road_color: "#374151",
+      lane_marker_color: "#ffffff",
+      score_color: "#fbbf24",
+      speed_bg_color: "#1f2937",
+      speed_text_color: "#ffffff",
+      game_title: "Highway Driver",
+      instructions_text: "Tap left/right to change lanes. Avoid traffic and drive as far as you can!",
+      start_button_text: "Start Driving"
+    };
+
+    let gameState = {
+      playing: false,
+      score: 0,
+      speed: 60,
+      playerLane: 1,
+      trafficCars: [],
+      laneMarkers: [],
+      lastSpawn: 0,
+      animationFrame: null
+    };
+
+    const LANES = [16.66, 50, 83.33];
+    const LANE_WIDTH = 33.33;
+
+    async function onConfigChange(config) {
+      const gameWrapper = document.getElementById('gameWrapper');
+      const road = document.getElementById('road');
+      const scoreDisplay = document.getElementById('scoreDisplay');
+      const speedDisplay = document.getElementById('speedDisplay');
+      const gameTitle = document.getElementById('gameTitle');
+      const instructions = document.getElementById('instructions');
+      const startButton = document.getElementById('startButton');
+      const restartButton = document.getElementById('restartButton');
+
+      gameWrapper.style.background = config.background_color || defaultConfig.background_color;
+      road.style.background = config.road_color || defaultConfig.road_color;
+      scoreDisplay.style.color = config.score_color || defaultConfig.score_color;
+      speedDisplay.style.background = config.speed_bg_color || defaultConfig.speed_bg_color;
+      speedDisplay.style.color = config.speed_text_color || defaultConfig.speed_text_color;
+      gameTitle.textContent = config.game_title || defaultConfig.game_title;
+      instructions.textContent = config.instructions_text || defaultConfig.instructions_text;
+      startButton.textContent = config.start_button_text || defaultConfig.start_button_text;
+      restartButton.textContent = config.start_button_text || defaultConfig.start_button_text;
+
+      const allMarkers = document.querySelectorAll('.lane-marker');
+      allMarkers.forEach(marker => {
+        marker.style.background = config.lane_marker_color || defaultConfig.lane_marker_color;
+      });
+    }
+
+    function createLaneMarkers() {
+      const road = document.getElementById('road');
+      const markerCount = Math.ceil(window.innerHeight / 60);
+      
+      for (let i = 0; i < markerCount; i++) {
+        const marker1 = document.createElement('div');
+        marker1.className = 'lane-marker';
+        marker1.style.top = `${i * 60}px`;
+        marker1.style.background = window.elementSdk?.config?.lane_marker_color || defaultConfig.lane_marker_color;
+        road.appendChild(marker1);
+        gameState.laneMarkers.push({ element: marker1, y: i * 60 });
+
+        const marker2 = document.createElement('div');
+        marker2.className = 'lane-marker right';
+        marker2.style.top = `${i * 60}px`;
+        marker2.style.background = window.elementSdk?.config?.lane_marker_color || defaultConfig.lane_marker_color;
+        road.appendChild(marker2);
+        gameState.laneMarkers.push({ element: marker2, y: i * 60 });
+      }
+    }
+
+    function updateLaneMarkers() {
+      const speed = gameState.speed / 10;
+      gameState.laneMarkers.forEach(marker => {
+        marker.y += speed;
+        if (marker.y > window.innerHeight) {
+          marker.y = -40;
+        }
+        marker.element.style.top = `${marker.y}px`;
+      });
+    }
+
+    function createTrafficCar() {
+      const lane = Math.floor(Math.random() * 3);
+      const colors = ['#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899'];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      
+      const car = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      car.setAttribute('class', 'car traffic-car');
+      car.setAttribute('viewBox', '0 0 50 90');
+      car.style.left = `calc(${LANES[lane]}% - 25px)`;
+      car.style.top = '-100px';
+      
+      car.innerHTML = `
+        <rect x="10" y="20" width="30" height="60" rx="8" fill="${color}"/>
+        <rect x="12" y="50" width="26" height="20" rx="4" fill="${color}DD"/>
+        <rect x="5" y="35" width="5" height="20" rx="2" fill="${color}AA"/>
+        <rect x="40" y="35" width="5" height="20" rx="2" fill="${color}AA"/>
+        <circle cx="15" cy="15" r="8" fill="#1f2937"/>
+        <circle cx="35" cy="15" r="8" fill="#1f2937"/>
+        <circle cx="15" cy="75" r="8" fill="#1f2937"/>
+        <circle cx="35" cy="75" r="8" fill="#1f2937"/>
+      `;
+      
+      document.getElementById('road').appendChild(car);
+      
+      gameState.trafficCars.push({
+        element: car,
+        lane: lane,
+        y: -100
+      });
+    }
+
+    function updateTrafficCars() {
+      const speed = gameState.speed / 12;
+      
+      for (let i = gameState.trafficCars.length - 1; i >= 0; i--) {
+        const car = gameState.trafficCars[i];
+        car.y += speed;
+        car.element.style.top = `${car.y}px`;
+        
+        if (car.y > window.innerHeight) {
+          car.element.remove();
+          gameState.trafficCars.splice(i, 1);
+          gameState.score += 10;
+          document.getElementById('scoreDisplay').textContent = gameState.score;
+          
+          if (gameState.score % 100 === 0 && gameState.speed < 120) {
+            gameState.speed += 5;
+          }
+        } else if (checkCollision(car)) {
+          endGame();
+          return;
+        }
+      }
+    }
+
+    function checkCollision(trafficCar) {
+      if (trafficCar.lane !== gameState.playerLane) return false;
+      
+      const playerY = window.innerHeight - 80 - 90;
+      const carTop = trafficCar.y;
+      const carBottom = trafficCar.y + 90;
+      
+      return (carBottom > playerY && carTop < playerY + 90);
+    }
+
+    function movePlayer(direction) {
+      if (!gameState.playing) return;
+      
+      if (direction === 'left' && gameState.playerLane > 0) {
+        gameState.playerLane--;
+      } else if (direction === 'right' && gameState.playerLane < 2) {
+        gameState.playerLane++;
+      }
+      
+      const playerCar = document.getElementById('playerCar');
+      playerCar.style.left = `calc(${LANES[gameState.playerLane]}% - 25px)`;
+    }
+
+    function gameLoop(timestamp) {
+      if (!gameState.playing) return;
+      
+      updateLaneMarkers();
+      updateTrafficCars();
+      
+      if (timestamp - gameState.lastSpawn > 1500 - (gameState.speed * 5)) {
+        createTrafficCar();
+        gameState.lastSpawn = timestamp;
+      }
+
+      document.getElementById('speedDisplay').textContent = `${gameState.speed} km/h`;
+
+      gameState.animationFrame = requestAnimationFrame(gameLoop);
+    }
+
+    function startGame() {
+      gameState.playing = true;
+      gameState.score = 0;
+      gameState.speed = 60;
+      gameState.playerLane = 1;
+      gameState.trafficCars.forEach(car => car.element.remove());
+      gameState.trafficCars = [];
+      gameState.lastSpawn = 0;
+      
+      document.getElementById('scoreDisplay').textContent = '0';
+      document.getElementById('menuScreen').classList.add('hidden');
+      document.getElementById('gameOverScreen').style.display = 'none';
+
+      const playerCar = document.getElementById('playerCar');
+      playerCar.style.left = `calc(${LANES[1]}% - 25px)`;
+
+      gameState.animationFrame = requestAnimationFrame(gameLoop);
+    }
+
+    function endGame() {
+      gameState.playing = false;
+      if (gameState.animationFrame) {
+        cancelAnimationFrame(gameState.animationFrame);
+      }
+
+      document.getElementById('finalScore').textContent = `Score: ${gameState.score}`;
+      document.getElementById('gameOverScreen').style.display = 'flex';
+    }
+
+    document.getElementById('leftBtn').addEventListener('click', () => movePlayer('left'));
+    document.getElementById('rightBtn').addEventListener('click', () => movePlayer('right'));
+    document.getElementById('startButton').addEventListener('click', startGame);
+    document.getElementById('restartButton').addEventListener('click', startGame);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        movePlayer('left');
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        movePlayer('right');
+      }
+    });
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+            { get: () => config.road_color || defaultConfig.road_color, set: (v) => { config.road_color = v; window.elementSdk.setConfig({ road_color: v }); } },
+            { get: () => config.lane_marker_color || defaultConfig.lane_marker_color, set: (v) => { config.lane_marker_color = v; window.elementSdk.setConfig({ lane_marker_color: v }); } },
+            { get: () => config.score_color || defaultConfig.score_color, set: (v) => { config.score_color = v; window.elementSdk.setConfig({ score_color: v }); } },
+            { get: () => config.speed_bg_color || defaultConfig.speed_bg_color, set: (v) => { config.speed_bg_color = v; window.elementSdk.setConfig({ speed_bg_color: v }); } }
+          ],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["game_title", config.game_title || defaultConfig.game_title],
+          ["instructions_text", config.instructions_text || defaultConfig.instructions_text],
+          ["start_button_text", config.start_button_text || defaultConfig.start_button_text]
+        ])
+      });
+    }
+
+    createLaneMarkers();
+    onConfigChange(window.elementSdk?.config || defaultConfig);
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9af81283826f47d5',t:'MTc2NTk5MTgyOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
